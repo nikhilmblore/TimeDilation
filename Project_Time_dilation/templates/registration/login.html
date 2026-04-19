@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Login - Time Dilation Tracker{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-950">
+    <div class="mx-auto flex min-h-screen items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+        <div class="w-full max-w-md rounded-[32px] border border-violet-500/20 bg-slate-950/85 p-8 shadow-glow backdrop-blur-xl">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl font-semibold text-white">Welcome Back</h2>
+                <p class="mt-2 text-sm text-slate-400">Sign in to your account</p>
+            </div>
+
+            <form method="post" class="space-y-5">
+                {% csrf_token %}
+                <div>
+                    {{ form.username.label_tag(attrs={'class': 'block text-sm font-semibold text-slate-100 mb-2'}) }}
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <p class="mt-2 text-sm text-rose-400">{{ form.username.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    {{ form.password.label_tag(attrs={'class': 'block text-sm font-semibold text-slate-100 mb-2'}) }}
+                    {{ form.password }}
+                    {% if form.password.errors %}
+                        <p class="mt-2 text-sm text-rose-400">{{ form.password.errors.0 }}</p>
+                    {% endif %}
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-100">
+                        {{ form.non_field_errors.0 }}
+                    </div>
+                {% endif %}
+
+                <button type="submit" class="w-full rounded-full bg-gradient-to-r from-timepurple to-timemagenta px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110">Login</button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <p class="text-sm text-slate-400">Don't have an account?</p>
+                <a href="{% url 'signup' %}" class="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 mt-3">Sign up here</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

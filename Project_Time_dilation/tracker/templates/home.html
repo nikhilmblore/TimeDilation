@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="hero-section relative overflow-hidden">
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div class="grid gap-8 lg:grid-cols-[3fr_2fr]">
+            <!-- Welcome Section -->
+            <section class="flex items-start justify-center">
+                <div class="w-full rounded-[32px] border border-violet-500/20 bg-slate-950/80 p-8 shadow-glow backdrop-blur-xl">
+                    <div class="mb-8 flex items-center justify-center">
+                        <div class="flex h-24 w-24 items-center justify-center rounded-full bg-violet-500/10 text-5xl">🕐</div>
+                    </div>
+                    <h1 class="text-4xl font-semibold text-white sm:text-5xl">Welcome to Time Dilation Tracker</h1>
+                    <p class="mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">Track and manage your time dilation events with precision and ease. Monitor your productivity and optimize your time management.</p>
+                    {% if user.is_authenticated %}
+                        <p class="mt-8 text-sm text-slate-300">Total time tracked: 0 hours</p>
+                    {% else %}
+                        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+                            <a href="{% url 'signup' %}" class="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-timepurple to-timemagenta px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110">
+                                <span class="mr-2">➕</span>Get Started
+                            </a>
+                            <a href="{% url 'login' %}" class="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
+                                <span class="mr-2">➡️</span>Login
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <!-- Time Entry Form Section -->
+            <section class="flex items-start justify-center">
+                {% if user.is_authenticated and form %}
+                <div class="w-full rounded-[32px] border border-violet-500/20 bg-slate-950/90 p-8 shadow-glow backdrop-blur-xl">
+                    <h2 class="text-2xl font-semibold text-white">Log Time Entry</h2>
+                    <form method="post" class="mt-8 space-y-6">
+                        {% csrf_token %}
+                        <div class="space-y-4">
+                            {% for field in form %}
+                                {% if field.name == 'category' %}
+                                <div>
+                                    <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-100">{{ field.label }}</label>
+                                    <div class="mt-2 flex overflow-hidden rounded-2xl border border-violet-500/20 bg-slate-950">
+                                        {{ field }}
+                                        <button type="button" onclick="openModal('categoryModal')" class="rounded-r-2xl bg-white/5 px-4 text-slate-50 transition hover:bg-white/10">+</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                            {% for field in form %}
+                                {% if field.name == 'tasks' %}
+                                <div>
+                                    <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-100">{{ field.label }}</label>
+                                    <div class="mt-2 flex overflow-hidden rounded-2xl border border-violet-500/20 bg-slate-950">
+                                        {{ field }}
+                                        <button type="button" onclick="openModal('taskModal')" class="rounded-r-2xl bg-white/5 px-4 text-slate-50 transition hover:bg-white/10">+</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                            {% for field in form %}
+                                {% if field.name == 'project' %}
+                                <div>
+                                    <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-100">{{ field.label }}</label>
+                                    <div class="mt-2 flex overflow-hidden rounded-2xl border border-violet-500/20 bg-slate-950">
+                                        {{ field }}
+                                        <button type="button" onclick="openModal('projectModal')" class="rounded-r-2xl bg-white/5 px-4 text-slate-50 transition hover:bg-white/10">+</button>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        {% for field in form %}
+                            {% if field.name not in 'category tasks project' %}
+                            <div>
+                                <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-slate-100">{{ field.label }}</label>
+                                {% if field.name == 'start_time' or field.name == 'end_time' %}
+                                <div class="relative mt-2">
+                                    {{ field }}
+                                    <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xl text-slate-300 transition hover:text-white" onclick="document.getElementById('{{ field.id_for_label }}').showPicker?.(); document.getElementById('{{ field.id_for_label }}').focus();">📅</button>
+                                </div>
+                                {% else %}
+                                <div class="mt-2">
+                                    {{ field }}
+                                </div>
+                                {% endif %}
+                                {% if field.errors %}
+                                <p class="mt-2 text-sm text-rose-400">{{ field.errors }}</p>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        <button type="submit" class="w-full rounded-full bg-gradient-to-r from-timepurple to-timemagenta px-6 py-3 text-sm font-semibold text-white transition hover:brightness-110">Submit</button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="w-full rounded-[32px] border border-violet-500/20 bg-slate-950/80 p-8 shadow-glow backdrop-blur-xl">
+                    <h2 class="text-2xl font-semibold text-white">Please log in to track time</h2>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+
+<!-- Custom Modals -->
+<div id="categoryModal" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4 py-8" onclick="closeModal('categoryModal')">
+    <div class="modal-panel w-full max-w-md rounded-[28px] border border-violet-500/20 bg-slate-950/95 p-6 shadow-2xl" onclick="event.stopPropagation()">
+        <div class="flex items-start justify-between">
+            <h3 class="text-xl font-semibold text-white">Add New Category</h3>
+            <button type="button" class="text-slate-400 transition hover:text-white" onclick="closeModal('categoryModal')">✕</button>
+        </div>
+        <form onsubmit="submitCategoryForm(event)" class="mt-5 space-y-4">
+            <div>
+                <label for="categoryName" class="block text-sm font-semibold text-slate-100">Category Name</label>
+                <input id="categoryName" type="text" required placeholder="Enter category name" class="mt-2 w-full rounded-2xl border border-violet-500/20 bg-slate-950/90 px-4 py-3 text-slate-100 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30" />
+            </div>
+            <div class="mt-6 flex gap-3">
+                <button type="button" class="flex-1 rounded-2xl bg-slate-800/80 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-700" onclick="closeModal('categoryModal')">Cancel</button>
+                <button type="submit" class="flex-1 rounded-2xl bg-gradient-to-r from-timepurple to-timemagenta px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110">Add Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="taskModal" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4 py-8" onclick="closeModal('taskModal')">
+    <div class="modal-panel w-full max-w-md rounded-[28px] border border-violet-500/20 bg-slate-950/95 p-6 shadow-2xl" onclick="event.stopPropagation()">
+        <div class="flex items-start justify-between">
+            <h3 class="text-xl font-semibold text-white">Add New Task</h3>
+            <button type="button" class="text-slate-400 transition hover:text-white" onclick="closeModal('taskModal')">✕</button>
+        </div>
+        <form onsubmit="submitTaskForm(event)" class="mt-5 space-y-4">
+            <div>
+                <label for="taskCategory" class="block text-sm font-semibold text-slate-100">Category *</label>
+                <select id="taskCategory" required class="mt-2 w-full rounded-2xl border border-violet-500/20 bg-slate-950/90 px-4 py-3 text-slate-100 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30">
+                    <option value="">Select category</option>
+                </select>
+            </div>
+            <div>
+                <label for="taskName" class="block text-sm font-semibold text-slate-100">Task Name</label>
+                <input id="taskName" type="text" required placeholder="Enter task name" class="mt-2 w-full rounded-2xl border border-violet-500/20 bg-slate-950/90 px-4 py-3 text-slate-100 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30" />
+            </div>
+            <div class="mt-6 flex gap-3">
+                <button type="button" class="flex-1 rounded-2xl bg-slate-800/80 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-700" onclick="closeModal('taskModal')">Cancel</button>
+                <button type="submit" class="flex-1 rounded-2xl bg-gradient-to-r from-timepurple to-timemagenta px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110">Add Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="projectModal" class="modal-overlay hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 px-4 py-8" onclick="closeModal('projectModal')">
+    <div class="modal-panel w-full max-w-md rounded-[28px] border border-violet-500/20 bg-slate-950/95 p-6 shadow-2xl" onclick="event.stopPropagation()">
+        <div class="flex items-start justify-between">
+            <h3 class="text-xl font-semibold text-white">Add New Project</h3>
+            <button type="button" class="text-slate-400 transition hover:text-white" onclick="closeModal('projectModal')">✕</button>
+        </div>
+        <form onsubmit="submitProjectForm(event)" class="mt-5 space-y-4">
+            <div>
+                <label for="projectName" class="block text-sm font-semibold text-slate-100">Project Name</label>
+                <input id="projectName" type="text" required placeholder="Enter project name" class="mt-2 w-full rounded-2xl border border-violet-500/20 bg-slate-950/90 px-4 py-3 text-slate-100 outline-none transition focus:border-violet-500 focus:ring-2 focus:ring-violet-500/30" />
+            </div>
+            <div class="mt-6 flex gap-3">
+                <button type="button" class="flex-1 rounded-2xl bg-slate-800/80 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-700" onclick="closeModal('projectModal')">Cancel</button>
+                <button type="submit" class="flex-1 rounded-2xl bg-gradient-to-r from-timepurple to-timemagenta px-4 py-3 text-sm font-semibold text-white transition hover:brightness-110">Add Project</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Modal control functions
+    function openModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            // Load categories for task modal
+            if (modalId === 'taskModal') {
+                loadTaskCategories();
+            }
+        }
+    }
+
+    function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            // Clear input fields
+            const inputs = modal.querySelectorAll('input[type="text"]');
+            inputs.forEach(input => input.value = '');
+        }
+    }
+
+    // CSRF Token Helper
+    function getCSRFToken() {
+        const name = 'csrftoken';
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Submit Category Form
+    function submitCategoryForm(event) {
+        event.preventDefault();
+        const name = document.getElementById('categoryName').value.trim();
+        
+        if (!name) {
+            alert('Category name is required');
+            return;
+        }
+
+        fetch('/api/categories/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ name })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Refresh category select field
+                refreshCategorySelect();
+                closeModal('categoryModal');
+                alert('Category added successfully!');
+            } else {
+                alert('Error: ' + (data.error || 'Failed to add category'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred: ' + error);
+        });
+    }
+
+    // Submit Project Form
+    function submitProjectForm(event) {
+        event.preventDefault();
+        const name = document.getElementById('projectName').value.trim();
+        
+        if (!name) {
+            alert('Project name is required');
+            return;
+        }
+
+        fetch('/api/projects/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ name })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Refresh project select field
+                refreshProjectSelect();
+                closeModal('projectModal');
+                alert('Project added successfully!');
+            } else {
+                alert('Error: ' + (data.error || 'Failed to add project'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred: ' + error);
+        });
+    }
+
+    // Submit Task Form
+    function submitTaskForm(event) {
+        event.preventDefault();
+        const name = document.getElementById('taskName').value.trim();
+        const categoryId = document.getElementById('taskCategory').value;
+        
+        if (!name) {
+            alert('Task name is required');
+            return;
+        }
+
+        if (!categoryId) {
+            alert('Please select a category');
+            return;
+        }
+
+        fetch('/api/tasks/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ name, category_id: parseInt(categoryId) })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Refresh tasks select field
+                refreshTasksSelect();
+                closeModal('taskModal');
+                alert('Task added successfully!');
+            } else {
+                alert('Error: ' + (data.error || 'Failed to add task'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred: ' + error);
+        });
+    }
+
+    // Refresh Select Fields
+    function refreshCategorySelect() {
+        const select = document.getElementById('id_category');
+        if (!select) return;
+
+        fetch('/api/categories/')
+            .then(response => response.json())
+            .then(data => {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">---------</option>';
+                data.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = cat.name;
+                    select.appendChild(option);
+                });
+                select.value = currentValue;
+            });
+    }
+
+    function refreshProjectSelect() {
+        const select = document.getElementById('id_project');
+        if (!select) return;
+
+        fetch('/api/projects/')
+            .then(response => response.json())
+            .then(data => {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">---------</option>';
+                data.forEach(proj => {
+                    const option = document.createElement('option');
+                    option.value = proj.id;
+                    option.textContent = proj.name;
+                    select.appendChild(option);
+                });
+                select.value = currentValue;
+            });
+    }
+
+    function refreshTasksSelect() {
+        const select = document.getElementById('id_tasks');
+        if (!select) return;
+
+        fetch('/api/tasks/')
+            .then(response => response.json())
+            .then(data => {
+                const selectedValues = Array.from(select.selectedOptions).map(opt => opt.value);
+                select.innerHTML = '';
+                data.forEach(task => {
+                    const option = document.createElement('option');
+                    option.value = task.id;
+                    option.textContent = task.name;
+                    if (selectedValues.includes(String(task.id))) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                });
+            });
+    }
+
+    function loadTaskCategories() {
+        const select = document.getElementById('taskCategory');
+        fetch('/api/categories/')
+            .then(response => response.json())
+            .then(data => {
+                select.innerHTML = '<option value="">Select category</option>';
+                data.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = cat.name;
+                    select.appendChild(option);
+                });
+            });
+    }
+
+    // Close modal when pressing Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            ['categoryModal', 'taskModal', 'projectModal'].forEach(modalId => {
+                const modal = document.getElementById(modalId);
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeModal(modalId);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
